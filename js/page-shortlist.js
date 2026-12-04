@@ -1,5 +1,6 @@
 import { getCandidats, modifierCandidat, supprimerCandidat } from "./api.js";
-import { afficherChargement, afficherErreur, afficherVide } from "./states.js";
+import { afficherChargement, afficherErreur, afficherVide, messageErreurCandidat } from "./states.js";
+import { STATUTS } from "./config.js";
 
 const etat = document.querySelector("#etat");
 const compteur = document.querySelector("#compteur");
@@ -17,10 +18,23 @@ const modalNote = document.querySelector("#modalNote");
 const modalCommentaire = document.querySelector("#modalCommentaire");
 const erreurModal = document.querySelector("#erreurModal");
 const btnEnregistrer = document.querySelector("#btnEnregistrer");
+const btnAnnuler = document.querySelector("#btnAnnuler");
 
 let candidats = [];
 let statutActif = "Tous";
 let candidatModifie = null;
+let actionEnCours = false;
+
+modalStatut.replaceChildren();
+STATUTS.forEach(statut => {
+    const option = document.createElement("option");
+    option.textContent = statut;
+    modalStatut.append(option);
+});
+
+function bloquerBoutons(bloque) {
+    listeCandidats.querySelectorAll("button").forEach(b => b.disabled = bloque);
+}
 
 function trier(liste) {
     const copie = [...liste];
@@ -118,8 +132,12 @@ function ouvrirModal(candidat) {
 
 formModif.addEventListener("submit", async (e) => {
     e.preventDefault();
+    if (actionEnCours) return;
+    actionEnCours = true;
     erreurModal.textContent = "";
+    msgAction.textContent = "";
     btnEnregistrer.disabled = true;
+    btnAnnuler.disabled = true;
     btnEnregistrer.textContent = "Enregistrement…";
     try {
         const misAJour = await modifierCandidat(candidatModifie.id, {
@@ -133,26 +151,45 @@ formModif.addEventListener("submit", async (e) => {
         afficher();
     } catch (error) {
         console.log(error);
-        erreurModal.textContent = "L'enregistrement a échoué. Réessayez.";
+        if (error.status === 404) {
+            candidats = candidats.filter(c => c.id !== candidatModifie.id);
+            modal.close();
+            msgAction.textContent = messageErreurCandidat(error, "modification");
+            afficher();
+        } else {
+            erreurModal.textContent = messageErreurCandidat(error, "modification");
+        }
     }
+    actionEnCours = false;
     btnEnregistrer.disabled = false;
+    btnAnnuler.disabled = false;
     btnEnregistrer.textContent = "✓ Enregistrer";
 });
 
-document.querySelector("#btnAnnuler").addEventListener("click", () => modal.close());
+btnAnnuler.addEventListener("click", () => modal.close());
+
+modal.addEventListener("cancel", (e) => {
+    if (actionEnCours) e.preventDefault();
+});
 
 async function supprimer(candidat, bouton) {
+    if (actionEnCours) return;
     if (!confirm(`Supprimer ${candidat.name || candidat.login} de la shortlist ?`)) return;
+    actionEnCours = true;
     msgAction.textContent = "";
-    bouton.disabled = true;
+    bloquerBoutons(true);
     bouton.textContent = "Suppression…";
     try {
         await supprimerCandidat(candidat.id);
         candidats = candidats.filter(c => c.id !== candidat.id);
     } catch (error) {
         console.log(error);
-        msgAction.textContent = "La suppression a échoué. Réessayez.";
+        if (error.status === 404) {
+            candidats = candidats.filter(c => c.id !== candidat.id);
+        }
+        msgAction.textContent = messageErreurCandidat(error, "suppression");
     }
+    actionEnCours = false;
     afficher();
 }
 
