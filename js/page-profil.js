@@ -1,9 +1,10 @@
-import { getUser, getRepos, getCandidats, ajouterCandidat } from "./api.js";
+import { getProfile, getCandidats, ajouterCandidat } from "./api.js";
 import { inputUser } from "./page-recherche.js";
 import { validerUsername } from "./validation.js";
 import { messageErreur, afficherChargement, afficherErreur } from "./states.js";
+import { setCache, getCache } from "./cache.js";
+import { STATUTS } from "./config.js";
 
-// const users=inputUser.value;
 const main = document.querySelector("#mainUser");
 const etat = document.querySelector("#etat");
 const sectionUser = document.querySelector("#section-user");
@@ -25,15 +26,7 @@ const msgShortlist = document.querySelector("#msgShortlist");
 const infoUser = new URLSearchParams(window.location.search).get("username");
 let donneesUser;
 let donneesRepo;
-// import { depos } from "./dépos.js";
-// console.log(depos);
-// console.log(donneesRepo);
-
 inputUser.value = infoUser;
-
-// console.log(donneesUser);
-
-// console.log(donneesUser.id, donneesUser.name, donneesUser.public_repos);
 
 function showUser() {
     avatar.setAttribute("src", donneesUser.avatar_url);
@@ -47,82 +40,15 @@ function showUser() {
     public_repos.textContent = donneesUser.public_repos;
     followers.textContent = donneesUser.followers;
     following.textContent = donneesUser.following;
-    // btnProfil.setAttribute("href", `https://github.com/${donneesUser.login}`);
     btnProfil.addEventListener("click",()=>{
         window.open(`https://github.com/${donneesUser.login}`,"_blank","noopener,noreferrer");
     })
 }
 
-// function showRepos() {
-//     donneesRepo.forEach(repo => {
-//         spanRepos.insertAdjacentHTML("beforeend", `
-//                 <article>
-//                     <h2 id="repoName">${repo.name}</h2>
-//                     <p id="description">${repo.description}</p>
-//                     <span>
-//                         <p id="language">${repo.language}</p>
-//                         <p id="stargazers_count">${repo.stargazers_count}</p>
-//                         <p id="forks_counts">${repo.forks_count}</p>
-//                     </span>
-//                     <p id="updated_at">${repo.updated_at}</p>
-//                 </article>
-//             `);
-//         // spanRepos.appendChild(carts);
-//     });
-//     // for (let i = 0; i < donneesRepo.length; i++){
-//     // const carts = document.createElement("div");
-//     // carts.className = "grid grid-cols-1 md:grid-cols-2 gap-4"
-//     // depos.forEach(repo => {
-//     //     const carte = document.createElement("div");
-//     //     carte.className = `bg-slate-800/20 border border-gray-800 rounded-xl p-4 hover:border-cyan-500/50 transition duration-300`;
-//     //     const titrerepos = document.createElement("p");
-//     //     titrerepos.className = "text-white font-bold text-lg mb-3";
-//     //     titrerepos.innerHTML = `<i class="fa-regular fa-square text-cyan-500"></i> ${repo.name}`;
-//     //     const description = document.createElement("p");
-//     //     description.className = "text-gray-400 text-sm mb-4";
-//     //     description.textContent = repo.description || "Aucune description.";
-//     //     const tichnolge = document.createElement("div");
-//     //     tichnolge.className = "flex items-center gap-4 mb-3";
-//     //     const nomtichno = document.createElement("p");
-//     //     nomtichno.className = "text-gray-300 text-sm";
-//     //     nomtichno.innerHTML = ` <i class="fa-solid fa-circle text-xs"></i> ${repo.language || "Non précisé"} `;
-//     //     const iconstichno1 = document.createElement("p");
-//     //     iconstichno1.className = "text-yellow-400 text-sm";
-//     //     iconstichno1.innerHTML = `<i class="fa-solid fa-star text-xs"></i> ${repo.stargazers_count} `;
-//     //     const iconstichno2 = document.createElement("p");
-//     //     iconstichno2.className = "text-cyan-400 text-sm";
-//     //     iconstichno2.innerHTML = `<i class="fa-solid fa-code-fork text-xs"></i> ${repo.forks_count}`;
-//     //     tichnolge.append(nomtichno, iconstichno1, iconstichno2);
-//     //     const datemisrepos = document.createElement("p");
-//     //     datemisrepos.className = "text-gray-500 text-xs font-medium";
-//     //     const dates = new Date(repo.updated_at);
-//     //     const today = new Date();
-//     //     const difference = today - dates;
-//     //     const jours = Math.floor(difference / (1000 * 60 * 60 * 24));
-//     //     datemisrepos.textContent = `Mis à jour il y a ${jours} jours`;
-//     //     carte.append(titrerepos, description, tichnolge, datemisrepos);
-//     //     carts.append(carte);
-
-//     // depos.insertAdjacentHTML("beforeend", `
-//     //         <article>
-//     //             <h2 id="repoName">${repo.name}</h2>
-//     //             <p id="description">${repo.description}</p>
-//     //             <span>
-//     //                 <p id="language">${repo.language}</p>
-//     //                 <p id="stargazers_count">${repo.stargazers_count}</p>
-//     //                 <p id="forks_counts">${repo.forks_counts}</p>
-//     //             </span>
-//     //             <p id="updated_at">${repo.updated_at}</p>
-//     //         </article>
-//     //     `);
-//     console.log("error")
-//         // spanRepos.appendChild(carts);
-// };
-
-function afficherepos() {
+function afficherepos(liste) {
     const carts = document.createElement("div");
     carts.className = "grid grid-cols-1 md:grid-cols-2 gap-4";
-    donneesRepo.forEach(repo => {
+    liste.forEach(repo => {
         const carte = document.createElement("div");
         carte.className = "bg-gradient-to-b from-indigo-700 to-blue-600 border-2 border-white rounded-lg p-4 hover:from-indigo-600 hover:to-blue-500";
         const titrerepos = document.createElement("p");
@@ -197,6 +123,59 @@ async function verifierShortlist() {
     }
 }
 
+// Filtre
+
+const zoneLangages = document.querySelector("#filtresLangage");
+const inputRecherche = document.querySelector("#inputRecherche");
+const msgDepot = document.querySelector("#msgDepot");
+
+const classeBouton = "bg-gradient-to-b from-indigo-700 to-blue-600 hover:from-indigo-500 hover:to-blue-400 hover:outline p-1 rounded-lg text-white";
+let langageChoisi = "Tous";
+
+function filtrerRepo(){
+    const texte = inputRecherche.value.trim().toLowerCase();
+    return donneesRepo.filter(repo => {
+        const bonLangage = langageChoisi === "Tous" || repo.language === langageChoisi;
+        const bonNom = repo.name.toLowerCase().includes(texte);
+        return bonLangage && bonNom;
+    });
+}
+
+function mettreAJourRepos(){
+    const liste = filtrerRepo();
+    spanRepos.textContent = "";
+    msgDepot.textContent = "";
+    nbRepos.textContent = liste.length;
+    if (liste.length === 0){
+        msgDepot.textContent = "Aucun dépôt ne correspond à votre recherche.";
+    } else {
+        spanRepos.append(afficherepos(liste));
+    }
+}
+
+function creerBoutonsLangage(){
+    const langages = [...new Set(donneesRepo.map(repo => repo.language).filter(langage => langage))].sort();
+    zoneLangages.replaceChildren();
+    langageChoisi = "Tous";
+    inputRecherche.value = "";
+    ["Tous", ...langages].forEach(nom => {
+        const bouton = document.createElement("button");
+        bouton.type = "button";
+        bouton.className = classeBouton;
+        bouton.textContent = nom;
+        if (nom === langageChoisi) bouton.classList.add("outline");
+        bouton.addEventListener("click", () => {
+            langageChoisi = nom;
+            zoneLangages.querySelectorAll("button").forEach(b => b.classList.remove("outline"));
+            bouton.classList.add("outline");
+            mettreAJourRepos();
+        });
+        zoneLangages.append(bouton);
+    });
+}
+
+inputRecherche.addEventListener("input", mettreAJourRepos);
+
 btnAjout.addEventListener("click", async () => {
     msgShortlist.textContent = "";
     btnAjout.disabled = true;
@@ -213,7 +192,7 @@ btnAjout.addEventListener("click", async () => {
             avatar_url: donneesUser.avatar_url,
             html_url: donneesUser.html_url,
             language: langagePrincipal(),
-            status: "À contacter",
+            status: STATUTS[0],
             note: "",
             rating: 3,
             createdAt: new Date().toISOString()
@@ -232,15 +211,23 @@ async function chargerProfil() {
     sectionUser.classList.add("hidden");
     afficherChargement(etat);
     try {
-        donneesUser = await getUser(infoUser);
-        donneesRepo = await getRepos(infoUser);
+        const cle = `profil_${infoUser.toLowerCase()}`;
+        let profil = getCache(cle);
+        if (!profil) {
+            profil = await getProfile(infoUser);
+            setCache(cle, profil);
+        }
+        donneesUser = profil.donneesUser;
+        donneesRepo = profil.donneesRepo;
         etat.textContent = "";
         showUser();
         nbRepos.textContent = donneesRepo.length;
         if (donneesRepo.length === 0) {
+            zoneLangages.replaceChildren();
             spanRepos.textContent = "Ce développeur n'a aucun dépôt public.";
         } else {
-            spanRepos.append(afficherepos());
+            creerBoutonsLangage();
+            mettreAJourRepos();
         }
         sectionUser.classList.remove("hidden");
         verifierShortlist();
@@ -255,7 +242,3 @@ if (!infoUser || !validerUsername(infoUser)) {
 } else {
     chargerProfil();
 }
-
-// import { getUser } from "./api.js";
-// const user = getUser("AIMANE-CHOUKRI");
-// console.log(user);

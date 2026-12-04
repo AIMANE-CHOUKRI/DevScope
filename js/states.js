@@ -5,6 +5,12 @@ export function messageErreur(error){
     return "Le serveur a un problème (erreur " + error.status + "). Réessayez plus tard.";
 }
 
+export function messageErreurCandidat(error, action){
+    if (!error.status) return "Connexion impossible. Vérifiez votre connexion internet et réessayez.";
+    if (error.status === 404) return "Candidat introuvable : il a peut-être déjà été supprimé. La liste a été mise à jour.";
+    return "La " + action + " a échoué (erreur " + error.status + "). Réessayez plus tard.";
+}
+
 export function afficherChargement(zone){
     zone.textContent = "Chargement…";
 }

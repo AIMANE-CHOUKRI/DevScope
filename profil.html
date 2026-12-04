@@ -50,7 +50,17 @@
                 <button id="btnProfil" class="bg-blue-950 text-white p-2 rounded-lg m-1">Voir le profil original &#8680;</button>
             </aside>
             <section id="main-repos" class="flex-1 min-w-0 lg:mr-3">
-                <h2 class="text-white text-2xl">Dépôts <span id="nbRepos" class="bg-blue-950 rounded-lg px-2 text-sm"></span></h2>
+                <h2 class="text-white text-2xl">Dépôts <span id="nbRepos" class="bg-blue-800 rounded-lg px-2 text-sm"></span></h2>
+                
+                <div class="flex flex-wrap justify-between items-center gap-2 border-white border-b-2 pb-[1vw]">
+                    <div id="filtresLangage" role="group" aria-label="Filtrer les dépôts par langage" class="flex flex-wrap gap-2"></div>
+                    <div>
+                        <label for="inputRecherche" class="sr-only">Rechercher un dépôt par son nom</label>
+                        <input id="inputRecherche" placeholder="Rechercher un dépôt..." type="text" class="p-2 rounded-lg w-full sm:w-80" />
+                    </div>
+                </div>
+                
+                <p id="msgDepot" class="text-red-500 mt-2 text-lg"></p>
                 <div id="spanRepos" class="text-white max-h-[75vh] overflow-y-auto pr-2"></div>
             </section>
         </section>
