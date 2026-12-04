@@ -1,9 +1,10 @@
-import { getUser, getRepos, getCandidats, ajouterCandidat } from "./api.js";
+import { getProfile, getCandidats, ajouterCandidat } from "./api.js";
 import { inputUser } from "./page-recherche.js";
 import { validerUsername } from "./validation.js";
 import { messageErreur, afficherChargement, afficherErreur } from "./states.js";
+import { setCache, getCache } from "./cache.js";
+import { STATUTS } from "./config.js";
 
-// const users=inputUser.value;
 const main = document.querySelector("#mainUser");
 const etat = document.querySelector("#etat");
 const sectionUser = document.querySelector("#section-user");
@@ -124,12 +125,12 @@ async function verifierShortlist() {
 
 // Filtre
 
-const boutonsLangage = document.querySelectorAll("#main-repos button");
+const zoneLangages = document.querySelector("#filtresLangage");
 const inputRecherche = document.querySelector("#inputRecherche");
 const msgDepot = document.querySelector("#msgDepot");
 
+const classeBouton = "bg-gradient-to-b from-indigo-700 to-blue-600 hover:from-indigo-500 hover:to-blue-400 hover:outline p-1 rounded-lg text-white";
 let langageChoisi = "Tous";
-boutonsLangage[0].classList.add("outline"); 
 
 function filtrerRepo(){
     const texte = inputRecherche.value.trim().toLowerCase();
@@ -152,14 +153,26 @@ function mettreAJourRepos(){
     }
 }
 
-boutonsLangage.forEach(bouton => {
-    bouton.addEventListener("click", () => {
-        langageChoisi = bouton.textContent.trim();
-        boutonsLangage.forEach(b => b.classList.remove("outline")); 
-        bouton.classList.add("outline");                           
-        mettreAJourRepos();
+function creerBoutonsLangage(){
+    const langages = [...new Set(donneesRepo.map(repo => repo.language).filter(langage => langage))].sort();
+    zoneLangages.replaceChildren();
+    langageChoisi = "Tous";
+    inputRecherche.value = "";
+    ["Tous", ...langages].forEach(nom => {
+        const bouton = document.createElement("button");
+        bouton.type = "button";
+        bouton.className = classeBouton;
+        bouton.textContent = nom;
+        if (nom === langageChoisi) bouton.classList.add("outline");
+        bouton.addEventListener("click", () => {
+            langageChoisi = nom;
+            zoneLangages.querySelectorAll("button").forEach(b => b.classList.remove("outline"));
+            bouton.classList.add("outline");
+            mettreAJourRepos();
+        });
+        zoneLangages.append(bouton);
     });
-});
+}
 
 inputRecherche.addEventListener("input", mettreAJourRepos);
 
@@ -179,7 +192,7 @@ btnAjout.addEventListener("click", async () => {
             avatar_url: donneesUser.avatar_url,
             html_url: donneesUser.html_url,
             language: langagePrincipal(),
-            status: "À contacter",
+            status: STATUTS[0],
             note: "",
             rating: 3,
             createdAt: new Date().toISOString()
@@ -198,14 +211,22 @@ async function chargerProfil() {
     sectionUser.classList.add("hidden");
     afficherChargement(etat);
     try {
-        donneesUser = await getUser(infoUser);
-        donneesRepo = await getRepos(infoUser);
+        const cle = `profil_${infoUser.toLowerCase()}`;
+        let profil = getCache(cle);
+        if (!profil) {
+            profil = await getProfile(infoUser);
+            setCache(cle, profil);
+        }
+        donneesUser = profil.donneesUser;
+        donneesRepo = profil.donneesRepo;
         etat.textContent = "";
         showUser();
         nbRepos.textContent = donneesRepo.length;
         if (donneesRepo.length === 0) {
+            zoneLangages.replaceChildren();
             spanRepos.textContent = "Ce développeur n'a aucun dépôt public.";
         } else {
+            creerBoutonsLangage();
             mettreAJourRepos();
         }
         sectionUser.classList.remove("hidden");
