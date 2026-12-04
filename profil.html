@@ -52,18 +52,11 @@
             <section id="main-repos" class="flex-1 min-w-0 lg:mr-3">
                 <h2 class="text-white text-2xl">Dépôts <span id="nbRepos" class="bg-blue-800 rounded-lg px-2 text-sm"></span></h2>
                 
-                <div class="flex justify-between items-center border-white border-b-2 pb-[1vw]">
+                <div class="flex flex-wrap justify-between items-center gap-2 border-white border-b-2 pb-[1vw]">
+                    <div id="filtresLangage" role="group" aria-label="Filtrer les dépôts par langage" class="flex flex-wrap gap-2"></div>
                     <div>
-                        <button class="bg-gradient-to-b from-indigo-700 to-blue-600 hover:from-indigo-500 hover:to-blue-400 hover:outline p-1 rounded-lg text-white">Tous</button>
-                        <button class="bg-gradient-to-b from-indigo-700 to-blue-600 hover:from-indigo-500 hover:to-blue-400 hover:outline p-1 rounded-lg text-white">C</button>
-                        <button class="bg-gradient-to-b from-indigo-700 to-blue-600 hover:from-indigo-500 hover:to-blue-400 hover:outline p-1 rounded-lg text-white">HTML</button>
-                        <button class="bg-gradient-to-b from-indigo-700 to-blue-600 hover:from-indigo-500 hover:to-blue-400 hover:outline p-1 rounded-lg text-white">Java</button>
-                        <button class="bg-gradient-to-b from-indigo-700 to-blue-600 hover:from-indigo-500 hover:to-blue-400 hover:outline p-1 rounded-lg text-white">JavaScript</button>
-                        <button class="bg-gradient-to-b from-indigo-700 to-blue-600 hover:from-indigo-500 hover:to-blue-400 hover:outline p-1 rounded-lg text-white">PHP</button>
-                        <button class="bg-gradient-to-b from-indigo-700 to-blue-600 hover:from-indigo-500 hover:to-blue-400 hover:outline p-1 rounded-lg text-white">Python</button>
-                    </div>
-                    <div>
-                        <input id="inputRecherche" placeholder="Rechercher un dépôt..." type="text" class="p-2 rounded-lg w-80" />
+                        <label for="inputRecherche" class="sr-only">Rechercher un dépôt par son nom</label>
+                        <input id="inputRecherche" placeholder="Rechercher un dépôt..." type="text" class="p-2 rounded-lg w-full sm:w-80" />
                     </div>
                 </div>
                 
